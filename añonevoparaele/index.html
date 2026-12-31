@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- AQUÍ: título de la pestaña del navegador -->
+<title>Un regalo para ti · 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#03010a;color:#fff1f7;font-family:'Cormorant Garamond',Georgia,serif;display:flex;justify-content:center;overflow:hidden}
+#app{position:relative;width:min(100vw,56.25vh);height:100vh;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#2a0d45,#0b0420 55%,#03010a);touch-action:manipulation}
+@media(max-width:600px){#app{width:100vw}}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid #ffffff55;background:#ffffff14;border-radius:99px}
+#inicio{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#05020ff2;text-align:center;padding:24px;transition:opacity 1s}
+#inicio.fuera{opacity:0;pointer-events:none;visibility:hidden;transition:opacity 1s,visibility 0s 1s}
+#inicio p{font:2.4rem 'Great Vibes',cursive}
+#abrir{font-size:1.3rem;padding:14px 34px;box-shadow:0 0 30px var(--glow)}
+header{position:absolute;top:calc(18px + env(safe-area-inset-top));width:100%;text-align:center;z-index:9;pointer-events:none}
+h1{font:2.3rem 'Great Vibes',cursive;font-weight:400;text-shadow:0 0 18px var(--glow)}
+.frase{position:absolute;z-index:1;font-style:italic;font-size:1.05rem;opacity:0;max-width:60%;pointer-events:none;text-shadow:0 0 10px var(--glow);animation:flota 9s ease-in-out infinite}
+@keyframes flota{0%,100%{opacity:0;transform:translateY(14px)}40%,60%{opacity:.85}100%{transform:translateY(-22px)}}
+.foto{position:absolute;left:0;top:0;width:76px;padding:4px 4px 2px;border-radius:8px;background:#fff;color:#2a0d45;box-shadow:0 0 18px var(--glow)}
+.foto .img{display:block;height:80px;border-radius:5px;background:linear-gradient(135deg,#ff5c9d,#6a4cff) center/cover;font-size:2rem;line-height:80px;color:#fff}
+.foto small{display:block;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esquina{position:absolute;z-index:10;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:1.6rem;box-shadow:0 0 22px var(--glow)}
+#sonido{right:auto;left:16px}
+#pista{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));width:100%;text-align:center;z-index:9;opacity:.7;pointer-events:none}
+/* AQUÍ: tamaño de los cuadros horizontales (.mini se usa con más de 6 fotos) */
+.foto{width:108px}.foto .img{height:72px;line-height:72px;background-size:contain;background-repeat:no-repeat;background-color:#170a2e}
+.foto.mini{width:88px}.mini .img{height:58px;line-height:58px}.mini small{font-size:.65rem}
+dialog{margin:auto;width:min(86vw,360px);max-height:80dvh;overflow:auto;padding:24px;border:1px solid #ffffff44;border-radius:18px;background:#170a2e;color:#fff1f7;text-align:center;box-shadow:0 0 50px var(--glow)}
+dialog::backdrop{background:#000b}
+dialog h2{font:2rem 'Great Vibes',cursive;margin-bottom:12px}
+dialog p{font-size:1.2rem;line-height:1.5;white-space:pre-line;margin-bottom:18px}
+dialog img{width:100%;border-radius:10px;margin-bottom:12px}
+dialog button{padding:8px 24px}
+</style>
+</head>
+<body>
+<main id="app">
+  <div id="inicio">
+    <!-- AQUÍ: texto de la pantalla inicial -->
+    <p>Tengo algo para ti</p>
+    <button id="abrir">Tocar para abrir</button>
+  </div>
+  <header><h1 id="titulo"></h1></header>
+  <canvas id="cielo"></canvas>
+  <div id="pista">Toca el cielo para transformarlo</div>
+  <button class="esquina" id="sonido" aria-label="Activar o silenciar música" hidden>🔊</button>
+  <button class="esquina" id="carta" aria-label="Abrir carta">💌</button>
+  <dialog id="modal">
+    <h2></h2><img alt="" hidden><p></p>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+</main>
+
+<script>
+/* ============ ✏️ CONFIGURACIÓN: EDITA SOLO ESTE BLOQUE ============ */
+const CONFIG = {
+  // AQUÍ: título principal
+  titulo: "Feliz Año Nuevo, mi amor",
+  // AQUÍ: el año que se dibuja con partículas
+  anio: "2027",
+
+  // AQUÍ: frases flotantes (cuantas quieras, mejor cortas)
+  frases: [
+    "Contigo, cada año brilla más",
+    "Mi lugar favorito sos vos",
+    "Que no nos falten abrazos",
+    "Tenemos muchas locuras por vivir",
+    "Nos esperan mil aventuras"
+  ],
+
+  // AQUÍ: fotos. En "src" pon una ruta local como "./img/foto1.jpg"
+  // (carpeta "img" junto a index.html) o una URL "https://...".
+  // Si queda vacío "", se muestra un corazón de relleno.
+  fotos: [   // máximo 11; borra las líneas que no uses
+    { src: "foto1ele.jpeg", titulo: "Otro random", texto: "Despues de muchos intentos y casi caernos por fin logramos la foto" }, // AQUÍ: foto 1 ("./img/foto1.jpg")
+    { src: "foto2ele.jpeg", titulo: "Mi fuerza", texto: "Por mas que entrene mi verdadera fuerza siempre vas a ser vos" }, // AQUÍ: foto 2 ("./img/foto2.jpg")
+    { src: "foto3ele.jpeg", titulo: "Vos", texto: "Mi vista preferida." }, // AQUÍ: foto 3 ("./img/foto3.jpg")
+    { src: "foto4ele.jpeg", titulo: "Otro a distancia", texto: "Momentos en las que quiero llenarte de abrazos y besos y solo me ataja la pantalla." }, // AQUÍ: foto 4 ("./img/foto4.jpg")
+    { src: "foto5ele.jpeg", titulo: "Escuchando señoras plagueonas", texto: "Haciendome hincha de un club que antes no conocia" }, // AQUÍ: foto 5 ("./img/foto5.jpg")
+    { src: "foto6ele.jpeg", titulo: "Gracias a esa foto encontre algo", texto: "Mi lente" }, // AQUÍ: foto 6 ("./img/foto6.jpg")
+    { src: "foto7ele.jpeg", titulo: "Un poco de denigre", texto: "Siempre te veo hermosa" }, // AQUÍ: foto 7 ("./img/foto7.jpg")
+    { src: "foto8ele.jpeg", titulo: "Nuestro primer mundial", texto: "Que vengan muchas más." }, // AQUÍ: foto 8 ("./img/foto8.jpg")
+    { src: "foto9ele.jpeg", titulo: "Momentos random", texto: "Por mas como estos" }, // AQUÍ: foto 9 ("./img/foto9.jpg")
+    { src: "foto10ele.jpeg", titulo: "Mi hogar", texto: "Donde vos estes." }, // AQUÍ: foto 10 ("./img/foto10.jpg")
+    { src: "foto12ele.jpeg", titulo: "Nuestro amor a distancia", texto: "A pesar de la distancia, nuestro amor crece." } // AQUÍ: foto 11 ("./img/foto11.jpg")
+  ],
+
+  // AQUÍ: carta final (usa \n para saltos de línea)
+  carta: {
+    titulo: "Para ti",
+    texto: "Elena la mujer mas hermosa y guapa del mundo, gracias por dejarme conocerte y hacer que conozca lo que es le amor mas profundo y verdadero\nEn 2027 y en toda la vida quiero seguir eligiéndote y crecer contigo , en los días fáciles y dificiles y en todos los que nos esperan.\n\nTe amo infinitamente."
+  },
+
+  // AQUÍ: música opcional, por ejemplo "./audio/cancion.mp3" (vacío = sin música)
+  musica: "",
+
+  // AQUÍ: colores del glow y de las partículas (formato #rrggbb)
+  colores: {
+    glow: "#ff4f9a",
+    corazon: ["#ff2e7e", "#ff6fae", "#ffc2dc"],
+    estrella: ["#ffd36b", "#fff1b8", "#ff9f5a"],
+    anio: ["#ffe29a", "#ffffff", "#ff8ac2"],
+    anillo: ["#46e5ff", "#8a6bff", "#ff5fd2", "#ffd36b"]
+  }
+};
+/* ======================= FIN DE LA EDICIÓN ======================= */
+
+const $ = s => document.querySelector(s);
+const app = $("#app"), cv = $("#cielo"), ctx = cv.getContext("2d");
+const al = n => Math.random() * n;
+const uno = a => a[Math.floor(al(a.length))];
+const calma = matchMedia("(prefers-reduced-motion: reduce)").matches ? .3 : 1;
+document.documentElement.style.setProperty("--glow", CONFIG.colores.glow);
+$("#titulo").textContent = CONFIG.titulo;
+
+/* ---------- Brillos prerenderizados (rápido en celulares) ---------- */
+const cache = {};
+function brillo(color) {
+  if (cache[color]) return cache[color];
+  const c = document.createElement("canvas"); c.width = c.height = 32;
+  const g = c.getContext("2d"), r = g.createRadialGradient(16,16,0,16,16,16);
+  r.addColorStop(0, "#fff"); r.addColorStop(.2, color);
+  r.addColorStop(.45, color + "55"); r.addColorStop(1, color + "00");
+  g.fillStyle = r; g.fillRect(0,0,32,32);
+  return cache[color] = c;
+}
+
+/* ---------- Formas: corazón, estrella y año ---------- */
+function corazon() {
+  const t = al(Math.PI*2), k = Math.pow(Math.random(), .25);
+  return [k*16*Math.sin(t)**3/17,
+         -k*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/17];
+}
+function estrella() {
+  const v = i => { const a = -Math.PI/2 + i*Math.PI/5, r = i%2 ? .45 : 1.1; return [r*Math.cos(a), r*Math.sin(a)]; };
+  const i = Math.floor(al(10)), a = v(i), b = v(i+1), u = al(1), k = Math.pow(Math.random(), .3);
+  return [k*(a[0]+(b[0]-a[0])*u), k*(a[1]+(b[1]-a[1])*u)];
+}
+const puntosAnio = (() => {
+  const c = document.createElement("canvas"); c.width = 320; c.height = 120;
+  const g = c.getContext("2d");
+  g.font = "bold 110px Georgia"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(CONFIG.anio, 160, 60, 310);
+  const d = g.getImageData(0,0,320,120).data, p = [];
+  for (let y=0; y<120; y+=2) for (let x=0; x<320; x+=2)
+    if (d[(y*320+x)*4+3] > 128) p.push([(x-160)/120, (y-60)/120]);
+  return p;
+})();
+
+const escenas = [
+  { forma: corazon,  colores: CONFIG.colores.corazon,  dura: 10 },
+  { forma: estrella, colores: CONFIG.colores.estrella, dura: 4 },
+  { forma: () => uno(puntosAnio) || [0,0], colores: CONFIG.colores.anio, dura: Infinity }
+];
+const parts = Array.from({length: 1100}, () => ({ x:al(4)-2, y:al(4)-2, fase:al(6), t:al(7)+5 }));
+const anillo = Array.from({length: 280}, (_, i) => ({ a:al(Math.PI*2), d:.92+al(.16), c:CONFIG.colores.anillo[i%CONFIG.colores.anillo.length] }));
+const polvo = Array.from({length: 90}, () => ({ x:al(1), y:al(1), f:al(6) }));
+let escena = 0, reloj = 0;
+function cambiar(n) {
+  escena = n % escenas.length; reloj = 0;
+  const e = escenas[escena];
+  parts.forEach(p => { [p.tx, p.ty] = e.forma(); p.c = uno(e.colores); });
+}
+
+/* ---------- Ventana de fotos y carta ---------- */
+const modal = $("#modal");
+function mostrar(titulo, texto, src) {
+  modal.querySelector("h2").textContent = titulo;
+  modal.querySelector("p").textContent = texto;
+  const img = modal.querySelector("img");
+  img.hidden = !src;
+  if (src) { img.src = src; img.alt = titulo; }
+  modal.showModal();
+}
+$("#carta").onclick = () => mostrar(CONFIG.carta.titulo, CONFIG.carta.texto);
+
+/* ---------- Tarjetas y frases ---------- */
+const tarjetas = CONFIG.fotos.slice(0, 11).map(f => {
+  const b = document.createElement("button"), img = document.createElement("span"), s = document.createElement("small");
+  b.className = "foto"; img.className = "img"; s.textContent = f.titulo;
+  if (f.src) img.style.backgroundImage = `url("${f.src}")`; else img.textContent = "♥";
+  b.append(img, s);
+  b.onclick = () => mostrar(f.titulo, f.texto, f.src);
+  if (CONFIG.fotos.length > 6) b.classList.add("mini"); // tarjetas más chicas si son muchas
+  app.append(b);
+  return b;
+});
+const zonas = [[6,13],[42,20],[8,74],[40,80]];
+let siguiente = 0;
+zonas.forEach(([x,y], i) => {
+  const d = document.createElement("div");
+  d.className = "frase"; d.style.cssText = `left:${x}%;top:${y}%;animation-delay:${i*2.2}s`;
+  const poner = () => d.textContent = CONFIG.frases[siguiente++ % CONFIG.frases.length] || "";
+  poner(); d.addEventListener("animationiteration", poner);
+  app.append(d);
+});
+
+/* ---------- Animación ---------- */
+let W, H, antes, giro = 0, abierto = false;
+function medir() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = app.clientWidth; H = app.clientHeight;
+  cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener("resize", medir); medir();
+
+function punto(color, x, y, s) { ctx.drawImage(brillo(color), x-s/2, y-s/2, s, s); }
+
+function dibujar(ms) {
+  const dt = Math.min((ms - (antes ?? ms))/1000, .05); antes = ms;
+  const seg = ms/1000, cx = W/2, cy = H*.47, R = W*.34;
+  if (abierto && !modal.open) { reloj += dt; giro += dt*.35*calma; }
+  if (reloj > escenas[escena].dura) cambiar(escena+1);
+
+  // Estela: se borra parcialmente el cuadro anterior
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = "rgba(0,0,0,.38)"; ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation = "lighter"; // mezcla aditiva
+
+  polvo.forEach(p => { ctx.globalAlpha = .3+.3*Math.sin(seg*2+p.f); punto("#8a6bff", p.x*W, p.y*H, 6); });
+
+  anillo.forEach(p => {
+    const a = p.a + giro*1.6, x = Math.cos(a)*W*.46*p.d, y = Math.sin(a)*W*.14*p.d;
+    ctx.globalAlpha = Math.sin(a) > 0 ? .9 : .25;
+    punto(p.c, cx + x*.97 + y*.24, cy + R*.15 + y*.97 - x*.24, 7);
+  });
+
+  const latido = escena === 0 ? 1 + .05*Math.max(0, Math.sin(seg*5))**4*calma : 1;
+  const k = 1 - Math.pow(.04, dt);
+  ctx.globalAlpha = .75;
+  parts.forEach(p => {
+    p.x += (p.tx-p.x)*k; p.y += (p.ty-p.y)*k;
+    punto(p.c, cx + p.x*R*latido + Math.sin(seg*2+p.fase), cy + p.y*R*latido, p.t);
+  });
+  ctx.globalAlpha = 1;
+
+  // Fotos: delante (grandes) o detrás (pequeñas y tenues) según la órbita
+  tarjetas.forEach((el, i) => {
+    const a = giro + i*Math.PI*2/tarjetas.length, z = Math.sin(a), e = .8 + z*.25;
+    el.style.transform = `translate(${cx + Math.cos(a)*(W/2 - Math.max(42, el.offsetWidth*.55 + 4)) - el.offsetWidth/2}px,${cy + z*H*.27 - el.offsetHeight/2}px) scale(${e})`;
+    el.style.opacity = .7 + z*.3;
+    el.style.zIndex = z > 0 ? 8 : 2;
+  });
+  requestAnimationFrame(dibujar);
+}
+
+/* ---------- Inicio y música ---------- */
+const audio = CONFIG.musica ? new Audio(CONFIG.musica) : null;
+if (audio) { audio.loop = true; audio.volume = .6; }
+$("#abrir").onclick = () => {
+  abierto = true; cambiar(0);
+  parts.forEach(p => { p.x = al(6)-3; p.y = al(6)-3; }); // el corazón se arma al abrir
+  $("#inicio").classList.add("fuera");
+  if (audio) { $("#sonido").hidden = false; audio.play().catch(() => $("#sonido").textContent = "🔇"); }
+};
+$("#sonido").onclick = e => {
+  if (audio.paused) { audio.play().catch(() => {}); e.target.textContent = "🔊"; }
+  else { audio.pause(); e.target.textContent = "🔇"; }
+};
+app.addEventListener("click", e => {
+  if (abierto && !e.target.closest("button, dialog, #inicio")) cambiar(escena+1);
+});
+cambiar(0);
+requestAnimationFrame(dibujar);
+</script>
+</body>
+</html>
